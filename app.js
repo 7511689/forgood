@@ -35,9 +35,13 @@ const pageAlt = (n) => INNER_PAGES[n - 1].alt;
 // 0     = Closed cover
 // 1..26 = Open spreads (1: 가사 1|2, 2: 가사 3|4, 3: page 01|02, ..., 26: page 47|48)
 const TOTAL_INNER_SPREADS = Math.ceil(TOTAL_INNER_PAGES / 2); // 26
+// 27 = 뒤표지로 닫힌 상태 (end.png)
+const END_PATH = 'assets/pages/end.png';
+const BACK_CLOSED_SPREAD = TOTAL_INNER_SPREADS + 1; // 27
+const MAX_SPREAD = BACK_CLOSED_SPREAD;
 
 // ─── State ───
-let currentSpread = 0; // 0 = cover, 1..TOTAL_INNER_SPREADS = inner spreads
+let currentSpread = 0; // 0 = 앞표지, 1..26 = 내지 펼침, 27 = 뒤표지
 let busy = false;
 let flipTimer = null;
 let sliderDebounce = null;
@@ -650,7 +654,7 @@ function loadPage(key) {
     const img = pageImages.get(key);
     if (!img) return Promise.resolve();
 
-    const url = key === 'cover' ? COVER_PATH : pagePath(key);
+    const url = key === 'cover' ? COVER_PATH : key === 'end' ? END_PATH : pagePath(key);
     const p = new Promise((resolve) => {
         if (img.complete && img.naturalWidth > 0) {
             resolve();
@@ -666,8 +670,9 @@ function loadPage(key) {
 }
 
 function loadSpread(spread) {
-    if (spread < 0 || spread > TOTAL_INNER_SPREADS) return Promise.resolve();
+    if (spread < 0 || spread > MAX_SPREAD) return Promise.resolve();
     if (spread === 0) return loadPage('cover');
+    if (spread === BACK_CLOSED_SPREAD) return loadPage('end');
     const leftPage = spread * 2 - 1;
     const rightPage = spread * 2;
     return Promise.all([loadPage(leftPage), loadPage(rightPage)]);
@@ -686,17 +691,18 @@ async function preloadEverything() {
     const conn = navigator.connection;
     if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
     backgroundPreloadStarted = true;
-    for (let s = 1; s <= TOTAL_INNER_SPREADS; s += 2) {
+    for (let s = 1; s <= MAX_SPREAD; s += 2) {
         await Promise.all([loadSpread(s), loadSpread(s + 1)]);
         await new Promise((resolve) => setTimeout(resolve, 20));
     }
 }
 
 function buildBook() {
-    // Leaf 0: front = 표지, back = 내지 1번(가사 1)
+    // Leaf 0: front = 앞표지, back = 내지 1번(가사 1)
     // Leaf i: front = 내지 2i번, back = 내지 2i+1번
-    // Base right: 마지막 내지 (page-48)
-    const totalLeaves = TOTAL_INNER_SPREADS; // 26 leaves (0..25)
+    // Leaf 26 (마지막): front = 마지막 내지(page-48), back = 뒤표지(end.png)
+    const totalLeaves = TOTAL_INNER_SPREADS + 1; // 27 leaves (0..26)
+    const lastLeaf = totalLeaves - 1;
 
     for (let i = 0; i < totalLeaves; i++) {
         const leaf = document.createElement('div');
@@ -710,8 +716,9 @@ function buildBook() {
 
         const back = document.createElement('div');
         back.className = 'face back';
-        const backKey = i * 2 + 1;
-        back.appendChild(createPageImg(backKey, pageAlt(backKey)));
+        const backKey = i === lastLeaf ? 'end' : i * 2 + 1;
+        const backAlt = i === lastLeaf ? '그리머리 뒤표지' : pageAlt(backKey);
+        back.appendChild(createPageImg(backKey, backAlt));
 
         leaf.appendChild(front);
         leaf.appendChild(back);
@@ -719,8 +726,8 @@ function buildBook() {
         leaves.push(leaf);
     }
 
-    // Final right-side page on base-right (마지막 내지)
-    baseRight.appendChild(createPageImg(TOTAL_INNER_PAGES, pageAlt(TOTAL_INNER_PAGES)));
+    // 마지막 내지는 마지막 장 앞면으로 옮겼으므로 base-right는 사용하지 않음
+    baseRight.style.visibility = 'hidden';
 
     updateDisplay();
 
@@ -742,19 +749,21 @@ function buildBook() {
 function updateNavUI(spreadValue, syncSlider = true) {
     counter.textContent = spreadValue === 0
         ? 'COVER'
-        : `${spreadValue} / ${TOTAL_INNER_SPREADS}`;
+        : spreadValue === BACK_CLOSED_SPREAD
+            ? 'END'
+            : `${spreadValue} / ${TOTAL_INNER_SPREADS}`;
     if (syncSlider && pageSlider) {
         pageSlider.value = String(spreadValue);
     }
     prevBtn.disabled = spreadValue === 0;
-    nextBtn.disabled = spreadValue === TOTAL_INNER_SPREADS;
+    nextBtn.disabled = spreadValue === MAX_SPREAD;
 }
 
 function updateDisplay() {
     const totalLeaves = leaves.length;
     const isClosed = currentSpread === 0;
 
-    bookEl.classList.toggle('is-closed', isClosed);
+    setBookClosedState();
 
     leaves.forEach((leaf, i) => {
         leaf.classList.toggle('flipped', i < currentSpread);
@@ -767,8 +776,13 @@ function updateDisplay() {
         leaf.style.visibility = visible ? 'visible' : 'hidden';
     });
 
-    baseRight.style.visibility = currentSpread >= totalLeaves - 1 ? 'visible' : 'hidden';
     updateNavUI(currentSpread);
+}
+
+// 앞표지로 닫힘(is-closed) / 뒤표지로 닫힘(is-closed-back) 클래스 반영
+function setBookClosedState() {
+    bookEl.classList.toggle('is-closed', currentSpread === 0);
+    bookEl.classList.toggle('is-closed-back', currentSpread === BACK_CLOSED_SPREAD);
 }
 
 async function turnPage(delta) {
@@ -788,7 +802,7 @@ async function turnPage(delta) {
     currentSpread = target;
 
     // Ensure underlying page & moving leaf are visible during flip
-    bookEl.classList.toggle('is-closed', currentSpread === 0);
+    setBookClosedState();
     leaves.forEach((lf, i) => {
         const keepVisible =
             lf === leaf ||
@@ -798,10 +812,6 @@ async function turnPage(delta) {
             i === currentSpread;
         lf.style.visibility = keepVisible ? 'visible' : 'hidden';
     });
-    baseRight.style.visibility =
-        currentSpread >= totalLeaves - 1 || prevSpread >= totalLeaves - 1
-            ? 'visible'
-            : 'hidden';
 
     leaf.style.zIndex = String(totalLeaves + 40);
     leaf.classList.add('in-motion');
@@ -831,7 +841,7 @@ async function turnPage(delta) {
 }
 
 async function goToSpread(targetSpread) {
-    const target = Math.max(0, Math.min(TOTAL_INNER_SPREADS, Number(targetSpread)));
+    const target = Math.max(0, Math.min(MAX_SPREAD, Number(targetSpread)));
     if (target === currentSpread) return;
 
     if (!busy && Math.abs(target - currentSpread) === 1) {
@@ -915,7 +925,7 @@ prevBtn.addEventListener('click', () => turnPage(-1));
 nextBtn.addEventListener('click', () => turnPage(1));
 
 if (pageSlider) {
-    pageSlider.max = String(TOTAL_INNER_SPREADS);
+    pageSlider.max = String(MAX_SPREAD);
 
     pageSlider.addEventListener('input', (e) => {
         const val = Number(e.target.value);
