@@ -410,6 +410,11 @@ button:focus-visible {
     transform: translateX(-18.5%);
 }
 
+/* 뒤표지로 닫힘: 왼쪽 절반만 보이므로 반대 방향으로 이동 */
+.book.is-closed-back {
+    transform: translateX(18.5%);
+}
+
 /* Base pages */
 .base {
     position: absolute;
@@ -515,6 +520,17 @@ button:focus-visible {
 .book.is-closed ~ .click-edge.next {
     left: 30%;
     right: 12%;
+    width: auto;
+}
+
+/* 뒤표지로 닫혔을 때: 다음 없음, 뒤표지 전체를 누르면 다시 펼침 */
+.book.is-closed-back ~ .click-edge.next {
+    pointer-events: none;
+}
+
+.book.is-closed-back ~ .click-edge.prev {
+    left: 12%;
+    right: 30%;
     width: auto;
 }
 
@@ -828,6 +844,11 @@ button:focus-visible {
     .book.is-closed {
         transform: translateX(-25%) scale(1.16);
         transform-origin: 75% 50%;
+    }
+
+    .book.is-closed-back {
+        transform: translateX(25%) scale(1.16);
+        transform-origin: 25% 50%;
     }
 
     .nav {
