@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>LIYU: FOR GOOD</title>
+    <link rel="preload" as="image" href="assets/logo.png" fetchpriority="high">
+    <link rel="preload" as="image" href="assets/home.png" fetchpriority="high">
+    <link rel="preload" as="image" href="assets/pages/cover.png" fetchpriority="high">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===== INTRO SCREEN (Inside a Giant Magic Bubble) ===== -->
+    <div id="intro" role="dialog" aria-label="인트로 버블 화면">
+        <!-- SVG turbulence filter for organic liquid soap-film undulation -->
+        <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+            <defs>
+                <filter id="bubble-warp" x="-15%" y="-15%" width="130%" height="130%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.011" numOctaves="2" seed="7" result="noise"/>
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="34" xChannelSelector="R" yChannelSelector="G"/>
+                </filter>
+            </defs>
+        </svg>
+
+        <div class="bubble-iridescent" aria-hidden="true">
+            <div class="bubble-swirl"></div>
+        </div>
+        <canvas id="bubble-canvas"></canvas>
+        <div class="bubble-rim" aria-hidden="true"></div>
+        <div class="bubble-sheen" aria-hidden="true"></div>
+        <div class="intro-content">
+            <img src="assets/logo.png" alt="LIYU: FOR GOOD" class="intro-logo" draggable="false">
+            <button id="start-btn" class="touch-btn" type="button">
+                <span class="touch-text">TOUCH</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===== MAIN PAGE ===== -->
+    <main id="app" class="app" aria-label="LIYU: FOR GOOD 인터랙티브 그리머리">
+        <!-- Sparkle canvas -->
+        <canvas id="sparkles"></canvas>
+
+        <div class="home-stage">
+            <!-- Book Section (Grimoire) -->
+            <section class="book-section" aria-label="그리머리 마법책">
+                <div class="viewer" id="viewer">
+                    <div class="book is-closed" id="book">
+                        <!-- Base left (empty when closed; leaf 0 back holds page 1) -->
+                        <div class="base left" id="base-left"></div>
+
+                        <!-- Base right (final inner page) -->
+                        <div class="base right" id="base-right"></div>
+
+                        <!-- Flippable leaves inserted here by JS -->
+                        <div class="leaves" id="leaves"></div>
+                    </div>
+
+                    <!-- Click edges -->
+                    <div class="click-edge prev" id="click-prev" aria-label="이전 페이지"></div>
+                    <div class="click-edge next" id="click-next" aria-label="다음 페이지"></div>
+                </div>
+
+                <!-- Page Navigation (Slider + Counter Pill) -->
+                <nav class="nav" aria-label="페이지 이동">
+                    <div class="slider-wrap">
+                        <input
+                            type="range"
+                            id="page-slider"
+                            class="page-slider"
+                            min="0"
+                            max="21"
+                            step="1"
+                            value="0"
+                            aria-label="페이지 이동 슬라이더"
+                        >
+                    </div>
+                    <div class="nav-row">
+                        <button class="navbtn prev" id="prev" type="button" aria-label="이전 페이지"></button>
+                        <span class="index" id="counter">COVER</span>
+                        <button class="navbtn next" id="next" type="button" aria-label="다음 페이지"></button>
+                    </div>
+                </nav>
+            </section>
+
+            <!-- Celebration Video Section (below the book) -->
+            <section class="video-section" id="video-section" aria-label="축하 영상">
+                <div class="video-card" id="video-card">
+                    <div id="celebration-player"></div>
+                    <div class="video-placeholder" id="video-placeholder">
+                        <div class="video-play-icon">▶</div>
+                        <div class="video-placeholder-text">영상</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- BGM toggle button -->
+    <button id="bgm-toggle" class="bgm-btn" type="button" aria-label="배경음악 켜기/끄기">
+        <span class="bgm-icon">♫</span>
+    </button>
+
+    <!-- Hidden YouTube player container for BGM -->
+    <div id="bgm-container" aria-hidden="true">
+        <div id="bgm-player"></div>
+    </div>
+
+    <script src="app.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
