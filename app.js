@@ -10,19 +10,34 @@ const BGM_START_SECONDS = 82;           // 1분 22초 (둥당당 시작 지점)
 const CELEBRATION_VIDEO_ID = 'qCWhW3yXZSU'; // 하단 축하 영상
 
 // ─── Page Image List ───
-// Index 0: cover (assets/pages/cover.webp)
-// Index 1..42: 42 inner pages (21 two-page spreads, left = odd, right = even)
-const TOTAL_INNER_PAGES = 42;
+// 표지를 넘기면 가사지 → 내지 순서로 나옴. 장수가 바뀌면 아래 숫자만 수정
+// (가사지 + 내지 합계는 짝수여야 양면이 맞음)
+const LYRICS_COUNT = 4;   // assets/lyrics/1.png ~ 4.png
+const PAGE_COUNT = 48;    // assets/pages/page-01.webp ~ page-48.webp
 const COVER_PATH = 'assets/pages/cover.webp';
-const pagePath = (n) => `assets/pages/page-${String(n).padStart(2, '0')}.webp`;
+
+// 내지 순서 목록 (1번부터 사용, 왼쪽 = 홀수, 오른쪽 = 짝수)
+const INNER_PAGES = [
+    ...Array.from({ length: LYRICS_COUNT }, (_, i) => ({
+        src: `assets/lyrics/${i + 1}.png`,
+        alt: `가사 ${i + 1}`
+    })),
+    ...Array.from({ length: PAGE_COUNT }, (_, i) => ({
+        src: `assets/pages/page-${String(i + 1).padStart(2, '0')}.webp`,
+        alt: `${i + 1}페이지`
+    }))
+];
+const TOTAL_INNER_PAGES = INNER_PAGES.length; // 52
+const pagePath = (n) => INNER_PAGES[n - 1].src;
+const pageAlt = (n) => INNER_PAGES[n - 1].alt;
 
 // Total states (spreads):
-// 0     = Closed cover (cover.webp)
-// 1..21 = Open spreads (1: page 01|02, 2: page 03|04, ..., 21: page 41|42)
-const TOTAL_INNER_SPREADS = TOTAL_INNER_PAGES / 2; // 21
+// 0     = Closed cover
+// 1..26 = Open spreads (1: 가사 1|2, 2: 가사 3|4, 3: page 01|02, ..., 26: page 47|48)
+const TOTAL_INNER_SPREADS = Math.ceil(TOTAL_INNER_PAGES / 2); // 26
 
 // ─── State ───
-let currentSpread = 0; // 0 = cover, 1..21 = inner spreads
+let currentSpread = 0; // 0 = cover, 1..TOTAL_INNER_SPREADS = inner spreads
 let busy = false;
 let flipTimer = null;
 let sliderDebounce = null;
@@ -678,10 +693,10 @@ async function preloadEverything() {
 }
 
 function buildBook() {
-    // Leaf 0: front = cover.webp, back = page-01.webp
-    // Leaf i (1..20): front = page-(2i).webp, back = page-(2i+1).webp
-    // Base right: page-42.webp
-    const totalLeaves = TOTAL_INNER_SPREADS; // 21 leaves (0..20)
+    // Leaf 0: front = 표지, back = 내지 1번(가사 1)
+    // Leaf i: front = 내지 2i번, back = 내지 2i+1번
+    // Base right: 마지막 내지 (page-48)
+    const totalLeaves = TOTAL_INNER_SPREADS; // 26 leaves (0..25)
 
     for (let i = 0; i < totalLeaves; i++) {
         const leaf = document.createElement('div');
@@ -690,13 +705,13 @@ function buildBook() {
         const front = document.createElement('div');
         front.className = 'face front';
         const frontKey = i === 0 ? 'cover' : i * 2;
-        const frontAlt = i === 0 ? '그리머리 표지' : `${frontKey}페이지`;
+        const frontAlt = i === 0 ? '그리머리 표지' : pageAlt(frontKey);
         front.appendChild(createPageImg(frontKey, frontAlt));
 
         const back = document.createElement('div');
         back.className = 'face back';
         const backKey = i * 2 + 1;
-        back.appendChild(createPageImg(backKey, `${backKey}페이지`));
+        back.appendChild(createPageImg(backKey, pageAlt(backKey)));
 
         leaf.appendChild(front);
         leaf.appendChild(back);
@@ -704,8 +719,8 @@ function buildBook() {
         leaves.push(leaf);
     }
 
-    // Final right-side page on base-right (page-42.webp)
-    baseRight.appendChild(createPageImg(TOTAL_INNER_PAGES, `${TOTAL_INNER_PAGES}페이지`));
+    // Final right-side page on base-right (마지막 내지)
+    baseRight.appendChild(createPageImg(TOTAL_INNER_PAGES, pageAlt(TOTAL_INNER_PAGES)));
 
     updateDisplay();
 

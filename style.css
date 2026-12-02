@@ -732,6 +732,25 @@ button:focus-visible {
 }
 
 /* ========================================
+   FOOTER (putter.png)
+   ======================================== */
+.site-footer {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+.footer-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ========================================
    BGM TOGGLE
    ======================================== */
 .bgm-btn {
